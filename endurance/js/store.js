@@ -21,7 +21,7 @@ export function fresh() {
     hideInstall: false,
     weighings: {},
     scale: {},
-    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true },
+    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true },
   };
 }
 
@@ -140,6 +140,17 @@ function migrate(s) {
       }
     }
     s.mig.walk = true;
+    s._migrated = true;
+  }
+  // v2.1: alongamento de 5 min (extra diário, valendo já neste mês).
+  if (!s.mig.stretch) {
+    for (const r of Object.values(s.rules || {})) {
+      if (r.extras && !r.extras.some((h) => h.id === 'stretch')) {
+        const i = r.extras.findIndex((h) => h.id === 'meditation');
+        r.extras.splice(i >= 0 ? i : r.extras.length, 0, { id: 'stretch', name: 'Alongamento 5 min', emoji: '🤸', value: 2, max: 1 });
+      }
+    }
+    s.mig.stretch = true;
     s._migrated = true;
   }
   return s;
