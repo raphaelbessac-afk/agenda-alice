@@ -7,7 +7,7 @@ export const DEFAULT_RULES = {
   recurring: [
     { id: 'run', name: 'Correr', emoji: '🏃', days: [1, 3, 5, 6], weight: 6, manual: true },
     { id: 'gym', name: 'Malhar', emoji: '🏋️', days: [2, 4], weight: 9, manual: true },
-    { id: 'salad', name: 'Salada no jantar', emoji: '🥗', days: [0, 1, 2, 3, 4, 5, 6], weight: 4, manual: true },
+    { id: 'salad', name: 'Jantar dentro da dieta', emoji: '🍽️', days: [0, 1, 2, 3, 4, 5, 6], weight: 4, manual: true },
   ],
   extras: [
     { id: 'medical', name: 'Consulta ou exame', emoji: '🩺', value: 40, max: 3 },

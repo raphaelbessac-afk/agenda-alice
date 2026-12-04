@@ -32,7 +32,7 @@ function valuesTable(S) {
     .join('');
   const b = r.bonuses;
   const bon = `
-    <tr><td>🔥 ${b.streak.every} dias seguidos de salada</td><td>bônus</td><td class="pos">+${brl(b.streak.value)}</td></tr>
+    <tr><td>🔥 ${b.streak.every} jantares seguidos dentro da dieta</td><td>bônus</td><td class="pos">+${brl(b.streak.value)}</td></tr>
     <tr><td>🏁 Semana perfeita de treinos</td><td>bônus</td><td class="pos">+${brl(b.perfectWeek.value)}</td></tr>
     ${b.body ? `<tr><td>⚖️ Gordura % caiu no mês</td><td>bônus</td><td class="pos">+${brl(b.body.fatPct)}</td></tr><tr><td>🫀 Gordura visceral caiu no mês</td><td>bônus</td><td class="pos">+${brl(b.body.visceral)}</td></tr>` : ''}
     <tr><td>🧊 Coringas por mês</td><td></td><td>${b.jokers}</td></tr>`;
@@ -209,7 +209,7 @@ export function renderSettings(app) {
   html += `<section class="card"><h3>💾 Backup</h3><p class="hint">Cópia em arquivo, extra à nuvem (salve em Arquivos ou iCloud Drive). Último: <b>${lastB}</b>.</p>
     <div class="row2"><button class="btn primary" data-act="backup">Exportar</button><label class="btn ghost">Importar<input type="file" accept="application/json,.json" data-in="import" hidden></label></div></section>`;
   html += `<section class="card"><h3>ℹ️ Como funciona</h3><ul class="how">
-    <li>Corrida, academia e salada: <b>toque para marcar</b> quando fizer. Dá para trocar para "já vem marcado" em Editar regras.</li>
+    <li>Corrida, academia e jantar dentro da dieta: <b>toque para marcar</b> quando fizer. Dá para trocar para "já vem marcado" em Editar regras.</li>
     <li>Dá para editar <b>até 2 dias</b> para trás.</li>
     <li><b>Treino fora do dia</b> repõe uma falta da mesma semana (seg a dom): devolve o valor dela e conta para a semana perfeita. Sem falta para repor, fica só registrado.</li>
     <li>Os valores da rotina são recalculados todo mês para o mês perfeito dar <b>${brl(rulesFor(S, ymOf(todayISO())).pool)}</b>.</li>
@@ -217,7 +217,7 @@ export function renderSettings(app) {
     <li>Saldo que sobra não acumula. <b>Saldo negativo</b> é descontado do mês seguinte.</li>
     <li>Contando desde ${fmtDateLong(S.setup.startDate)}.</li></ul></section>`;
   html += `<section class="card danger-zone"><button class="btn ghost block danger" data-act="reset">Apagar tudo e recomeçar</button></section>`;
-  html += `<p class="ver">Endurance · v2.1</p>`;
+  html += `<p class="ver">Endurance · v2.2</p>`;
   return html;
 }
 
