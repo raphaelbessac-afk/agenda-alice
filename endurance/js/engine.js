@@ -54,6 +54,23 @@ export function stravaActs(S, date, types) {
   return a.filter((x) => types.includes(x.type));
 }
 export const dayActs = (S, date, types) => stravaActs(S, date, types);
+// Só as do Garmin (usadas para marcar sozinho, se o usuário não desativou).
+export function garminActs(S, date, types) {
+  if (!S.garmin || S.garmin.autoMark === false) return [];
+  if (date < (S.garmin.autoFrom || '9999') || S.closings[date.slice(0, 7)]) return []; // não mexe no passado nem em mês fechado
+  return (S.garmin.acts?.[date] || []).filter((x) => types.includes(x.type));
+}
+// Nível da meditação pelos minutos de respiração no Garmin: 10, 15 ou 20 min.
+export function garminMeditationTier(S, date, h) {
+  const min = garminActs(S, date, ['Breathwork']).reduce((a, x) => a + (x.min || 0), 0);
+  if (!min || !h.tiers) return 0;
+  const mins = h.tiers.map((t) => parseInt(t.label, 10) || 0);
+  let n = 0;
+  mins.forEach((m, i) => {
+    if (min >= m - 0.5) n = i + 1;
+  });
+  return n;
+}
 export const actSrc = (acts) => (acts[0] && acts[0].src === 'garmin' ? 'Garmin' : 'Strava');
 export const stravaRuns = (S, date) => stravaActs(S, date, RUN_TYPES);
 export const stravaGym = (S, date) => stravaActs(S, date, GYM_TYPES);
@@ -75,7 +92,12 @@ function evalBase(S, date) {
       let done;
       let auto = false;
       let pending = false;
-      if (ov === undefined && h.manual) {
+      let byGarmin = false;
+      if (ov === undefined && h.id === 'run' && garminActs(S, date, RUN_TYPES).length) {
+        // Corrida registrada no Garmin: marca sozinha (dá para desmarcar).
+        done = true;
+        byGarmin = true;
+      } else if (ov === undefined && h.manual) {
         // Hábito manual: só conta quando você marca. Hoje fica "pendente".
         done = false;
         pending = date === today;
@@ -93,19 +115,26 @@ function evalBase(S, date) {
       }
       const amount = done ? values[h.id] : 0;
       earned += amount;
-      return { h, done, value: values[h.id], amount, autoOff: auto, pending };
+      return { h, done, value: values[h.id], amount, autoOff: auto, pending, byGarmin: byGarmin && !joker };
     });
 
   // Treino feito fora do dia programado (reposição)
   const xt = e.x || {};
-  const makeups = r.recurring.filter((h) => !h.days.includes(wd) && xt[h.id]).map((h) => ({ h, covers: null, amount: 0 }));
+  const makeups = r.recurring
+    .filter((h) => !h.days.includes(wd) && (xt[h.id] || (xt[h.id] === undefined && h.id === 'run' && garminActs(S, date, RUN_TYPES).length)))
+    .map((h) => ({ h, covers: null, amount: 0, byGarmin: xt[h.id] === undefined }));
 
   const c = e.c || {};
   const extras = r.extras.map((h) => {
-    const n = c[h.id] || 0;
+    let n = c[h.id] || 0;
+    let byGarmin = false;
+    if (c[h.id] === undefined && h.id === 'meditation') {
+      n = garminMeditationTier(S, date, h);
+      byGarmin = n > 0;
+    }
     const amount = h.type === 'tiers' ? (n ? h.tiers[Math.min(n, h.tiers.length) - 1].value : 0) : n * h.value;
     earned += amount;
-    return { h, n, amount };
+    return { h, n, amount, byGarmin };
   });
   const penalties = r.penalties.map((h) => {
     const n = c[h.id] || 0;

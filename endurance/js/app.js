@@ -350,7 +350,9 @@ async function pullGarmin() {
         g.seen[id] = mark;
       }
     });
-    toast(`⌚ Garmin atualizado: ${n} atividades.`, { kind: 'good' });
+    const b = timeline(app.S).days[todayISO()];
+    const auto = b ? [...b.recurring.filter((x) => x.byGarmin), ...b.makeups.filter((x) => x.byGarmin), ...b.extras.filter((x) => x.byGarmin)].map((x) => x.h.name.toLowerCase()) : [];
+    toast(`⌚ Garmin atualizado: ${n} atividades.${auto.length ? ` Marquei hoje: ${esc(auto.join(' e '))}.` : ''}`, { kind: 'good', ms: 4500 });
   } catch (e) {
     /* offline ou arquivo indisponível */
   }
