@@ -30,7 +30,8 @@ O Raphael tem um conector MCP próprio do Garmin (ferramentas `mcp__Garmin__*`, 
 2. **Salve a resposta no scratchpad** como JSON (a lista de atividades ou `{ "result": [...] }`). Bastam os campos `activityId`, `activityName`, `startTimeLocal`, `activityType`, `distance`, `duration`, `movingDuration`, `averageHR`, `calories` e `trainingEffectLabel`.
 3. **Rode** `node endurance/tools/garmin-sync.mjs <arquivo.json> --months AAAA-MM[,AAAA-MM]`.
    - Cada mês vira uma entrada criptografada em `endurance/data/garmin.json`, que **substitui** a anterior. Por isso busque o mês inteiro.
+   - Se o script terminar com **SEM MUDANÇAS**, pare: não há nada para publicar.
 4. **Publique:** faça o commit, abra um PR para a `main` e faça o merge. Ao abrir, o app importa as atividades.
    - Elas aparecem como etiquetas nos cartões: corrida, academia (`strength_training`), meditação (`breathwork`) e caminhada.
    - Também alimentam as medalhas de km.
-   - Nada é marcado sozinho: o Raphael gosta de marcar à mão.
+   - O app marca sozinho a corrida e a meditação (respiração), a partir de dezembro de 2026. Academia e caminhada só aparecem como etiqueta.
