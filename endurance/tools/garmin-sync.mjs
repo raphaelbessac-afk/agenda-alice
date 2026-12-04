@@ -6,6 +6,7 @@
 // a anterior, então busque sempre o mês inteiro (do dia 1 até hoje).
 // --months garante a entrada de um mês mesmo sem atividades (zera o mês no app).
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { loadPublicKey, encryptEntry, readFeed, upsert, writeFeed } from './lib.mjs';
 
 const args = process.argv.slice(2);
@@ -60,10 +61,21 @@ for (const f of files) {
 const pub = await loadPublicKey();
 const feed = readFeed('garmin.json');
 const syncedAt = Date.now();
+let changed = 0;
 for (const [ym, acts] of Object.entries(byMonth).sort()) {
   const n = Object.values(acts).flat().length;
-  upsert(feed, await encryptEntry(pub, `garmin-${ym}`, { month: ym, syncedAt, acts }));
+  // Impressão digital do conteúdo: se nada mudou desde a última sincronização, não regrava.
+  const sorted = Object.fromEntries(Object.entries(acts).sort().map(([d, l]) => [d, [...l].sort((a, b) => String(a.id).localeCompare(String(b.id)))]));
+  const h = createHash('sha256').update(JSON.stringify(sorted)).digest('hex').slice(0, 16);
+  const old = feed.entries.find((e) => e.id === `garmin-${ym}`);
+  if (old && old.h === h) {
+    console.log(`= ${ym}: sem mudanças (${n} atividades)`);
+    continue;
+  }
+  changed++;
+  upsert(feed, { ...(await encryptEntry(pub, `garmin-${ym}`, { month: ym, syncedAt, acts: sorted })), h });
   const runs = Object.values(acts).flat().filter((x) => x.type === 'Run');
   console.log(`✓ ${ym}: ${n} atividades (${runs.length} corridas, ${runs.reduce((s, x) => s + x.km, 0).toFixed(1)} km)`);
 }
-writeFeed('garmin.json', feed);
+if (changed) writeFeed('garmin.json', feed);
+console.log(changed ? `MUDOU: ${changed} mês(es) atualizado(s)` : 'SEM MUDANÇAS: nada para publicar');
