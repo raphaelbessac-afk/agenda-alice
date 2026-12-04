@@ -21,7 +21,7 @@ export function fresh() {
     hideInstall: false,
     weighings: {},
     scale: {},
-    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true },
+    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true },
   };
 }
 
@@ -151,6 +151,20 @@ function migrate(s) {
       }
     }
     s.mig.stretch = true;
+    s._migrated = true;
+  }
+  // v2.2: "Salada no jantar" vira "Jantar dentro da dieta" (mesmo hábito, histórico mantido).
+  if (!s.mig.dinner) {
+    for (const r of Object.values(s.rules || {})) {
+      const h = (r.recurring || []).find((x) => x.id === 'salad');
+      if (h && h.name === 'Salada no jantar') {
+        h.name = 'Jantar dentro da dieta';
+        h.emoji = '🍽️';
+      }
+    }
+    const rem = (s.reminders || []).find((x) => x.id === 'salad');
+    if (rem && /Salada no jantar/.test(rem.title)) rem.title = '🍽️ Jantar dentro da dieta = dinheiro no bolso';
+    s.mig.dinner = true;
     s._migrated = true;
   }
   return s;
