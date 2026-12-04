@@ -54,7 +54,7 @@ function recCard(S, x, date) {
   const runs = x.h.id === 'run' ? stravaRuns(S, date) : x.h.id === 'gym' ? stravaGym(S, date) : [];
   const km = runs.reduce((a, r) => a + r.km, 0);
   const strava = runs.length ? `<span class="tag ${actSrc(runs).toLowerCase()}">${actSrc(runs)} ✓ ${x.h.id === 'run' ? `${num(km)} km` : `${runs[0].min} min`}</span>` : '';
-  const auto = x.autoOff ? `<span class="tag muted">sem corrida no relógio</span>` : '';
+  const auto = x.autoOff ? `<span class="tag muted">sem corrida no relógio</span>` : x.byGarmin ? `<span class="tag muted">marcada pelo Garmin</span>` : '';
   return `
   <button class="habit rec ${x.done ? 'done' : x.pending ? 'todo' : 'off'}" data-act="toggle" data-id="${x.h.id}" aria-pressed="${x.done}">
     <span class="hi">${x.h.emoji}</span>
@@ -72,10 +72,11 @@ function makeupCard(S, b, h, date) {
     : m.covers
       ? `🔁 repõe ${WD_LONG[weekday(m.covers)]}: <em>+${brl(m.amount)}</em>`
       : 'registrado · nenhuma falta para repor nesta semana';
+  const by = m && m.byGarmin ? ` <span class="tag muted">marcada pelo Garmin</span>` : '';
   return `
   <button class="habit rec ${m ? 'done' : 'xtra'}" data-act="xtrain" data-id="${h.id}" aria-pressed="${!!m}">
     <span class="hi">${h.emoji}</span>
-    <span class="hn"><b>${esc(h.name)} extra</b><small>${txt} ${strava}</small></span>
+    <span class="hn"><b>${esc(h.name)} extra</b><small>${txt} ${strava}${by}</small></span>
     <span class="check">${m ? '✓' : ''}</span>
   </button>`;
 }
@@ -94,7 +95,7 @@ function extraCard(x, S, date) {
   if (x.h.type === 'tiers') {
     return `
   <div class="habit extra tiers ${x.n ? 'has' : ''}">
-    <div class="row-top"><span class="hi">${x.h.emoji}</span><span class="hn"><b>${esc(x.h.name)}</b><small>${x.n ? `<em>${brl(x.amount, true)}</em>` : 'opcional · escolha o tempo'} ${tag}</small></span></div>
+    <div class="row-top"><span class="hi">${x.h.emoji}</span><span class="hn"><b>${esc(x.h.name)}</b><small>${x.n ? `<em>${brl(x.amount, true)}</em>` : 'opcional · escolha o tempo'} ${tag}${x.byGarmin ? ' <span class="tag muted">marcada pelo Garmin</span>' : ''}</small></span></div>
     <div class="seg good">
       <button class="${x.n === 0 ? 'on' : ''}" data-act="tier" data-id="${x.h.id}" data-v="0">Não</button>
       ${x.h.tiers.map((t, i) => `<button class="${x.n === i + 1 ? 'on good' : ''}" data-act="tier" data-id="${x.h.id}" data-v="${i + 1}">${esc(t.label)}<small>+${brl(t.value)}</small></button>`).join('')}
@@ -389,8 +390,9 @@ export const todayActions = {
     let on;
     app.commit((S) => {
       const e = day(S, date);
+      const cur = timeline(app.S).days[date].makeups.some((y) => y.h.id === id);
       e.x = e.x || {};
-      e.x[id] = e.x[id] ? 0 : 1;
+      e.x[id] = cur ? 0 : 1;
       on = e.x[id];
     });
     if (on) {

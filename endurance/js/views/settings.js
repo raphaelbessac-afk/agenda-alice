@@ -148,7 +148,8 @@ function garminSection(app) {
   h += when
     ? `<div class="strava-ok"><span class="sv-logo garmin">⌚</span><div><b>Sincronizado em ${esc(when)}</b><small>Em ${monthName(ym)}: ${mon.length} atividades · ${runs.length} corridas · ${num(km)} km</small></div></div>`
     : `<p class="cloud-st">⚪ Ainda não sincronizado</p>`;
-  h += `<p class="hint">O Claude lê o seu Garmin pelo conector e envia as atividades <b>criptografadas</b> para o app (só este app consegue abrir). Elas aparecem como etiquetas nos cartões: corrida, academia, meditação (respiração) e caminhada. Você continua marcando à mão.</p>
+  h += `<label class="switch-row"><span>Marcar sozinho pelo Garmin<small>Corrida registrada no relógio marca a corrida (num dia fora do programado, vira treino extra). Respiração marca a meditação com o tempo certo (10, 15 ou 20 min). Dá para desmarcar.</small></span><input type="checkbox" data-in="garmin-auto" ${g.autoMark === false ? '' : 'checked'}></label>
+  <p class="hint">O Claude lê o seu Garmin pelo conector e envia as atividades <b>criptografadas</b> para o app (só este app consegue abrir). Academia e caminhada aparecem como etiquetas para você conferir.</p>
   <p class="hint">Para atualizar: numa conversa do Claude Code com o repositório <b>agenda-alice</b>, peça <i>"sincroniza o Garmin"</i>.</p>`;
   return h;
 }
@@ -217,7 +218,7 @@ export function renderSettings(app) {
     <li>Saldo que sobra não acumula. <b>Saldo negativo</b> é descontado do mês seguinte.</li>
     <li>Contando desde ${fmtDateLong(S.setup.startDate)}.</li></ul></section>`;
   html += `<section class="card danger-zone"><button class="btn ghost block danger" data-act="reset">Apagar tudo e recomeçar</button></section>`;
-  html += `<p class="ver">Endurance · v2.2</p>`;
+  html += `<p class="ver">Endurance · v2.3</p>`;
   return html;
 }
 
@@ -323,6 +324,12 @@ export const settingsActions = {
 };
 
 export const settingsInputs = {
+  'garmin-auto'(app, el) {
+    app.commit((S) => {
+      S.garmin = S.garmin || {};
+      S.garmin.autoMark = el.checked;
+    });
+  },
   draft(app, el) {
     setPath(app.ui.draft, el.dataset.path, el.value);
     // atualiza prévia sem re-renderizar (mantém o foco)

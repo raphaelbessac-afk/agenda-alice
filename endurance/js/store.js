@@ -21,7 +21,8 @@ export function fresh() {
     hideInstall: false,
     weighings: {},
     scale: {},
-    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true },
+    garmin: { autoFrom: '0000' },
+    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true, garminAuto: true },
   };
 }
 
@@ -165,6 +166,14 @@ function migrate(s) {
     const rem = (s.reminders || []).find((x) => x.id === 'salad');
     if (rem && /Salada no jantar/.test(rem.title)) rem.title = '🍽️ Jantar dentro da dieta = dinheiro no bolso';
     s.mig.dinner = true;
+    s._migrated = true;
+  }
+  // v2.3: o Garmin marca corrida e meditação sozinho, a partir do mês atual.
+  if (!s.mig.garminAuto) {
+    const d = new Date();
+    s.garmin = s.garmin || {};
+    s.garmin.autoFrom = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+    s.mig.garminAuto = true;
     s._migrated = true;
   }
   return s;
