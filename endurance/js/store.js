@@ -14,15 +14,13 @@ export function fresh() {
     closings: {}, // { 'AAAA-MM': { balance, spent, note, closedAt } }
     goal: null, // { name, amount }
     exams: clone(DEFAULT_EXAMS),
-    strava: {},
     seenMedals: {},
     celebrated: {},
     lastBackup: null,
     hideInstall: false,
     weighings: {},
     scale: {},
-    garmin: { autoFrom: '0000' },
-    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true, garminAuto: true },
+    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true, garminAuto: true, noSync: true },
   };
 }
 
@@ -174,6 +172,53 @@ function migrate(s) {
     s.garmin = s.garmin || {};
     s.garmin.autoFrom = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
     s.mig.garminAuto = true;
+    s._migrated = true;
+  }
+  // v2.4: Garmin e Strava saem do app (marcação só manual). Antes de apagar, congela
+  // o que o Garmin já tinha marcado sozinho, para não perder esses valores.
+  if (!s.mig.noSync) {
+    const g = s.garmin || {};
+    if (s.setup && g.acts && g.autoMark !== false) {
+      const rulesAt = (ym) => {
+        const keys = Object.keys(s.rules || {}).sort();
+        let r = s.rules[keys[0]];
+        for (const k of keys) if (k <= ym) r = s.rules[k];
+        return r;
+      };
+      const RUN = ['Run', 'TrailRun', 'VirtualRun'];
+      for (const [d, acts] of Object.entries(g.acts)) {
+        if (d < (g.autoFrom || '9999') || d < s.setup.startDate || (s.closings || {})[d.slice(0, 7)]) continue;
+        const r = rulesAt(d.slice(0, 7));
+        if (!r) continue;
+        const e = (s.days[d] = s.days[d] || {});
+        const wd = new Date(d + 'T00:00:00').getDay();
+        if (acts.some((a) => RUN.includes(a.type))) {
+          const run = (r.recurring || []).find((h) => h.id === 'run');
+          if (run && run.days.includes(wd)) {
+            e.off = e.off || {};
+            if (e.off.run === undefined) e.off.run = false;
+          } else if (run) {
+            e.x = e.x || {};
+            if (e.x.run === undefined) e.x.run = 1;
+          }
+        }
+        const med = (r.extras || []).find((h) => h.id === 'meditation');
+        const min = acts.filter((a) => a.type === 'Breathwork').reduce((t, a) => t + (a.min || 0), 0);
+        if (med && med.tiers && min) {
+          e.c = e.c || {};
+          if (e.c.meditation === undefined) {
+            let n = 0;
+            med.tiers.forEach((t, i) => {
+              if (min >= (parseInt(t.label, 10) || 0) - 0.5) n = i + 1;
+            });
+            if (n) e.c.meditation = n;
+          }
+        }
+      }
+    }
+    delete s.garmin;
+    delete s.strava; // inclui chaves do Strava guardadas no aparelho/nuvem
+    s.mig.noSync = true;
     s._migrated = true;
   }
   return s;

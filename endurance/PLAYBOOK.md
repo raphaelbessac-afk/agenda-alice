@@ -169,7 +169,7 @@ São calculadas a partir do histórico (nada é salvo à parte), e cada uma pode
 - **Regras do Firestore:** cada usuário só lê e grava `users/{seu uid}`. A configuração web do Firebase **não é segredo**.
 - O SDK é carregado do CDN da gstatic e guardado em cache pelo service worker.
 
-### 4.5 Strava
+### 4.5 Strava e Garmin (removidos na v2.4)
 - A pessoa cria um "app de API" próprio no Strava e cola o Client ID e o Secret **no app, nunca no chat**.
 - O OAuth acontece direto no navegador. A troca do código pelo token é um `POST /oauth/token`, e a renovação usa o `refresh_token`.
 - **Problema do iPhone:** o redirect às vezes volta pelo Safari, que tem armazenamento separado do app instalado. Solução: a página mostra o código para a pessoa copiar e colar em Ajustes.
@@ -226,6 +226,7 @@ O iPhone não deixa um app web agendar notificações sem servidor. **Solução:
 | Meditação com níveis 10/15/20 min | Prepare os extras para aceitar níveis desde o começo. |
 | "Ler 30 min" virou "Ler 10 páginas" | Prefira metas fáceis de verificar. |
 | As notificações prometidas não funcionaram no iPhone | Confira as limitações da plataforma **antes** de prometer (usamos o .ics). |
+| Strava e depois Garmin (via conector MCP, com sincronização agendada) foram integrados e **removidos**: a pessoa preferiu marcar tudo à mão | Integração com relógio custa manutenção (ponte, agendamento, conectores). Pergunte antes se a pessoa quer mesmo automação ou prefere o gesto de marcar. |
 | A pessoa não sabia criar o Firebase | Guie um clique por vez, com links diretos para cada tela do console. |
 
 ---

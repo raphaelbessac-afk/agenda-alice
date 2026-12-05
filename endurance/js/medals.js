@@ -21,8 +21,6 @@ export const MEDALS = [
   { id: 'muscle1', emoji: '💪', name: '+1 kg de músculo', desc: 'Cada kg de massa muscular a mais desde a 1ª pesagem.', color: '#B8F23A' },
   { id: 'visc7', emoji: '🫀', name: 'Visceral abaixo de 8', desc: 'Uma pesagem com gordura visceral menor que 8.', color: '#FF3D8B' },
   { id: 'weigh4', emoji: '⚖️', name: '4 semanas pesando', desc: 'Pesar em 4 semanas seguidas.', color: '#3DD6F5' },
-  { id: 'km50', emoji: '🏃', name: '50 km no mês', desc: 'Correr 50 km num mês (Garmin).', color: '#FF6B2C' },
-  { id: 'km100', emoji: '⚡', name: '100 km no mês', desc: 'Correr 100 km num mês (Garmin).', color: '#FF3D8B' },
   { id: 'walk8', emoji: '👫', name: 'Casal em movimento', desc: '8 caminhadas com a esposa no mesmo mês.', color: '#FF9F43' },
 
   // Constância: premiam manter o que já deu medalha
@@ -114,7 +112,7 @@ export function computeMedals(S) {
   });
   if (walkWeeks.size && ![...walkWeeks].some((wk) => wk >= addDays(today, -13))) st.walkw = 0;
 
-  let bestReading = 0, bestKm = 0;
+  let bestReading = 0;
   for (const ym of monthsTracked(S)) {
     const ms = monthSummary(S, ym);
     if (ms.balance >= ms.pool - 0.005) {
@@ -128,9 +126,6 @@ export function computeMedals(S) {
     bestReading = Math.max(bestReading, reading);
     if (reading >= 10) add('reader');
     if (ms.stats.meditation && ms.stats.meditation.days >= 15) add('zen');
-    bestKm = Math.max(bestKm, ms.km);
-    if (ms.km >= 50) add('km50');
-    if (ms.km >= 100) add('km100');
     if (ms.complete && ms.fullTracked) {
       if (ms.recPossible > 0 && ms.recDone >= ms.recPossible - 0.005) add('perfectMonth');
       if (ms.stats.beer && ms.stats.beer.n === 0) add('nobeer');
@@ -180,12 +175,10 @@ export function computeMedals(S) {
   prog.goal = `Este mês: ${Math.max(0, Math.round((cur.balance / cur.pool) * 100))}%`;
   prog.ultra = prog.goal;
   prog.checkup = `${okExams}/${exams.length} exames em dia`;
-  prog.km50 = S.strava?.token || S.garmin?.lastSync ? `Este mês: ${cur.km.toFixed(1).replace('.', ',')} km` : 'Sincronize o Garmin';
-  prog.km100 = prog.km50;
   prog.week = 'Feche uma semana sem falhar';
   prog.perfectMonth = 'Termine um mês sem desmarcar nada';
   prog.nobeer = 'Termine um mês sem cerveja';
   prog.walk8 = `Este mês: ${cur.stats.walk ? cur.stats.walk.n : 0}/8`;
   for (const m of MEDALS) if (m.streak) prog[m.id] = `${st[m.streak] >= m.n ? `🔥 ${st[m.streak]} seguidos agora` : `Atual: ${st[m.streak]}/${m.n}`}${best[m.streak] ? ` · recorde ${best[m.streak]}` : ''}`;
-  return { res, prog, best: { bestReading, bestKm } };
+  return { res, prog, best: { bestReading } };
 }

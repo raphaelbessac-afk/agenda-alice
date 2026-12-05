@@ -1,8 +1,7 @@
-// Tela "Ajustes": valores, regras, recompensa, exames, Strava, lembretes e backup.
+// Tela "Ajustes": valores, regras, recompensa, exames, lembretes e backup.
 import { brl, cap, clone, esc, monthName, todayISO, ymOf, addMonths, uid, WD_LETTER, fmtDateLong, num } from '../utils.js';
 import { rulesFor, computeValues, monthValues, examStatus } from '../engine.js';
 import { REMINDERS, buildICS, openICS, deliverFile } from '../files.js';
-import * as Strava from '../strava.js';
 import { toast, confetti } from '../fx.js';
 import { replace, wipe } from '../store.js';
 import { cloudSection } from './cloudui.js';
@@ -134,55 +133,6 @@ function examsSheet(app) {
   <button class="btn ghost block" data-act="ex-add">+ Adicionar exame</button></div>`;
 }
 
-function garminSection(app) {
-  const S = app.S;
-  const g = S.garmin || {};
-  const acts = Object.entries(g.acts || {});
-  const ym = ymOf(todayISO());
-  const mon = acts.filter(([d]) => d.startsWith(ym)).flatMap(([, a]) => a);
-  const runs = mon.filter((a) => a.type === 'Run');
-  const km = runs.reduce((s, a) => s + a.km, 0);
-  const when = g.lastSync ? new Date(g.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : null;
-  let h = '';
-  if (!S.scale || !S.scale.priv) h += `<p class="hint">⚠️ Primeiro ative o recebimento criptografado na aba <b>Corpo</b> (botão "Ativar").</p>`;
-  h += when
-    ? `<div class="strava-ok"><span class="sv-logo garmin">⌚</span><div><b>Sincronizado em ${esc(when)}</b><small>Em ${monthName(ym)}: ${mon.length} atividades · ${runs.length} corridas · ${num(km)} km</small></div></div>`
-    : `<p class="cloud-st">⚪ Ainda não sincronizado</p>`;
-  h += `<label class="switch-row"><span>Marcar sozinho pelo Garmin<small>Corrida registrada no relógio marca a corrida (num dia fora do programado, vira treino extra). Respiração marca a meditação com o tempo certo (10, 15 ou 20 min). Dá para desmarcar.</small></span><input type="checkbox" data-in="garmin-auto" ${g.autoMark === false ? '' : 'checked'}></label>
-  <p class="hint">O Claude lê o seu Garmin pelo conector e envia as atividades <b>criptografadas</b> para o app (só este app consegue abrir). Academia e caminhada aparecem como etiquetas para você conferir.</p>
-  <p class="hint">Para atualizar: numa conversa do Claude Code com o repositório <b>agenda-alice</b>, peça <i>"sincroniza o Garmin"</i>.</p>`;
-  return h;
-}
-
-function stravaSection(app) {
-  const st = app.S.strava || {};
-  const host = location.hostname;
-  if (st.token) {
-    const last = st.lastSync ? new Date(st.lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca';
-    const n = Object.values(st.acts || {}).flat().filter((a) => ['Run', 'TrailRun', 'VirtualRun'].includes(a.type));
-    const km = n.reduce((a, x) => a + x.km, 0);
-    return `<div class="strava-ok"><span class="sv-logo">S</span><div><b>${esc(st.athlete || 'Conectado')}</b><small>Última sincronização: ${last}<br>${n.length} corridas · ${num(km)} km registrados</small></div></div>
-      <button class="btn primary block" data-act="st-sync">🔄 Sincronizar agora</button>
-      ${rulesFor(app.S, ymOf(todayISO())).recurring.find((h) => h.id === 'run')?.manual ? '' : `<label class="switch-row"><span>Desmarcar corrida automaticamente quando não houver atividade no Strava<small>Só para dias passados. Você ainda pode remarcar até 2 dias depois.</small></span><input type="checkbox" data-in="st-auto" ${st.autoUncheck ? 'checked' : ''}></label>`}
-      <button class="btn ghost block danger" data-act="st-off">Desconectar</button>`;
-  }
-  return `<ol class="steps">
-      <li>No navegador, abra <b>strava.com/settings/api</b> e crie um app (nome: <i>Endurance</i>, categoria: <i>Training</i>).</li>
-      <li>Em <b>Website</b> coloque <code>${esc(location.origin)}</code> e em <b>Authorization Callback Domain</b> coloque <code>${esc(host)}</code>.</li>
-      <li>Copie o <b>Client ID</b> e o <b>Client Secret</b> para os campos abaixo.</li>
-    </ol>
-    <div class="form">
-      <label class="fl"><span>Client ID</span><input data-in="st-field" data-k="clientId" inputmode="numeric" value="${esc(st.clientId || '')}"></label>
-      <label class="fl"><span>Client Secret</span><input data-in="st-field" data-k="clientSecret" type="password" value="${esc(st.clientSecret || '')}"></label>
-    </div>
-    <button class="btn strava block" data-act="st-connect">Conectar com Strava</button>
-    <details class="more"><summary>Voltou para o Safari em vez do app?</summary>
-      <p class="hint">Se depois de autorizar a página abriu no Safari, copie o código que apareceu lá e cole aqui:</p>
-      <div class="ed-row"><input id="st-code" placeholder="Código do Strava"><button class="btn small" data-act="st-code">Usar código</button></div>
-    </details>
-    <p class="hint">Seus dados do Strava ficam só neste aparelho.</p>`;
-}
-
 export function renderSettings(app) {
   const S = app.S;
   const goal = S.goal || { name: '', amount: '' };
@@ -200,8 +150,6 @@ export function renderSettings(app) {
       return `<div class="ex ${s.state}"><span>${e.emoji}</span><b>${esc(e.name)}</b><small>${s.state === 'none' ? 'sem registro' : s.state === 'late' ? 'vencido' : s.state === 'soon' ? `vence em ${s.days}d` : 'em dia ✓'}</small></div>`;
     })
     .join('')}<button class="btn ghost block" data-act="ex-open">Editar exames</button></section>`;
-  html += `<section class="card" id="garmin"><h3><span class="sv-logo sm garmin">G</span> Garmin</h3>${garminSection(app)}</section>`;
-  if (S.strava && S.strava.token) html += `<section class="card"><h3><span class="sv-logo sm">S</span> Strava (antigo)</h3><p class="hint">Agora as atividades vêm do Garmin. Pode desconectar o Strava.</p><button class="btn ghost block danger" data-act="st-off">Desconectar Strava</button></section>`;
   html += `<section class="card"><h3>⏰ Lembretes</h3><p class="hint">Apps web no iPhone não conseguem agendar notificações sozinhos. A solução: adicionar lembretes recorrentes ao seu Calendário, com alarme.</p>
     <div class="rems">${rem
       .map((r, i) => `<label class="rem"><input type="checkbox" data-in="rem" data-i="${i}" data-k="on" ${r.on ? 'checked' : ''}><span>${esc(r.title)}</span><input type="time" data-in="rem" data-i="${i}" data-k="time" value="${r.time}"></label>`)
@@ -218,7 +166,7 @@ export function renderSettings(app) {
     <li>Saldo que sobra não acumula. <b>Saldo negativo</b> é descontado do mês seguinte.</li>
     <li>Contando desde ${fmtDateLong(S.setup.startDate)}.</li></ul></section>`;
   html += `<section class="card danger-zone"><button class="btn ghost block danger" data-act="reset">Apagar tudo e recomeçar</button></section>`;
-  html += `<p class="ver">Endurance · v2.3</p>`;
+  html += `<p class="ver">Endurance · v2.4</p>`;
   return html;
 }
 
@@ -284,24 +232,6 @@ export const settingsActions = {
     app.saveQuiet();
     app.refreshSheet();
   },
-  async 'st-connect'(app) {
-    const st = app.S.strava;
-    if (!st.clientId || !st.clientSecret) return toast('Preencha Client ID e Client Secret.');
-    app.saveQuiet();
-    Strava.startAuth(app.S);
-  },
-  async 'st-code'(app) {
-    const code = document.getElementById('st-code').value.trim();
-    if (!code) return;
-    await app.stravaExchange(code);
-  },
-  async 'st-sync'(app) {
-    await app.stravaSync(true);
-  },
-  'st-off'(app) {
-    if (!confirm('Desconectar o Strava? As corridas importadas serão removidas.')) return;
-    app.commit((S) => Strava.disconnect(S));
-  },
   ics(app) {
     const rem = app.S.reminders || REMINDERS;
     openICS(buildICS(rem));
@@ -324,12 +254,6 @@ export const settingsActions = {
 };
 
 export const settingsInputs = {
-  'garmin-auto'(app, el) {
-    app.commit((S) => {
-      S.garmin = S.garmin || {};
-      S.garmin.autoMark = el.checked;
-    });
-  },
   draft(app, el) {
     setPath(app.ui.draft, el.dataset.path, el.value);
     // atualiza prévia sem re-renderizar (mantém o foco)
@@ -354,14 +278,6 @@ export const settingsInputs = {
     const k = el.dataset.k;
     e[k] = k === 'months' ? Number(el.value) || 12 : k === 'last' ? el.value || null : el.value;
     app.saveQuiet();
-  },
-  'st-field'(app, el) {
-    app.S.strava = app.S.strava || {};
-    app.S.strava[el.dataset.k] = el.value.trim();
-    app.saveQuiet();
-  },
-  'st-auto'(app, el) {
-    app.commit((S) => (S.strava.autoUncheck = el.checked));
   },
   rem(app, el) {
     const S = app.S;

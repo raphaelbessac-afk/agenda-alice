@@ -99,7 +99,7 @@ export function fetchFeed(S) {
   return fetchEncrypted(S, 'data/pesagens.json', (S.scale || {}).seen);
 }
 
-// Busca um arquivo criptografado (pesagens, Garmin...) e abre as entradas novas ou alteradas.
+// Busca um arquivo criptografado (pesagens) e abre as entradas novas ou alteradas.
 export async function fetchEncrypted(S, file, seen) {
   const sc = S.scale || {};
   if (!sc.priv || !navigator.onLine) return [];

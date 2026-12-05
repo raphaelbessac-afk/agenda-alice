@@ -1,6 +1,6 @@
 // Tela "Histórico": calendário, gráfico mês a mês, estatísticas e fechamento.
 import { brl, cap, monthName, monthLabel, MONTHS_SHORT, WD_LETTER, daysInMonth, pad, todayISO, ymOf, addMonths, weekday, esc, fmtDay, num } from '../utils.js';
-import { monthSummary, monthsTracked, timeline, canEdit, stravaRuns } from '../engine.js';
+import { monthSummary, monthsTracked, timeline, canEdit } from '../engine.js';
 import { hero } from './today.js';
 
 function chart(S) {
@@ -70,8 +70,7 @@ function statsBlock(S, ym) {
     const arrow = delta === null || delta === 0 ? '' : s.kind === 'pen' ? (delta < 0 ? `<em class="good">▼${-delta}</em>` : `<em class="bad">▲${delta}</em>`) : delta > 0 ? `<em class="good">▲${delta}</em>` : `<em class="bad">▼${-delta}</em>`;
     return `<div class="st ${s.kind}"><span>${s.h.emoji}</span><div><b>${esc(s.h.name)}</b><small>${s.h.type === 'tiers' ? `${s.days} ${s.days === 1 ? 'dia' : 'dias'}` : `${s.n}×`} ${arrow}</small></div><span class="sv ${s.kind === 'pen' ? 'neg' : 'pos'}">${s.kind === 'pen' ? brl(-s.amount) : brl(s.amount, true)}</span></div>`;
   });
-  const runKm = ms.km ? `<div class="st"><span>📍</span><div><b>Distância corrida</b><small>relógio</small></div><span class="sv">${num(ms.km)} km</span></div>` : '';
-  return `<div class="stats">${rows.join('')}${runKm}</div>`;
+  return `<div class="stats">${rows.join('')}</div>`;
 }
 
 export function renderHistory(app) {
@@ -121,7 +120,6 @@ export function renderHistory(app) {
 export function dayDetail(app, date) {
   const S = app.S;
   const b = timeline(S).days[date];
-  const runs = stravaRuns(S, date);
   const line = (emoji, name, amt, cls = '') => `<div class="dl ${cls}"><span>${emoji}</span><b>${esc(name)}</b><em>${amt}</em></div>`;
   let h = `<div class="sheet-head"><h2>${cap(fmtDay(date))}</h2><span class="net ${b.net >= 0 ? 'pos' : 'neg'}">${brl(b.net, true)}</span></div>`;
   if (b.joker) h += `<p class="hint">🧊 Coringa usado neste dia.</p>`;
@@ -130,7 +128,6 @@ export function dayDetail(app, date) {
   h += b.extras.filter((x) => x.n).map((x) => line(x.h.emoji, x.h.type === 'tiers' ? `${x.h.name} (${x.h.tiers[x.n - 1].label})` : `${x.h.name} ×${x.n}`, brl(x.amount, true), 'pos')).join('');
   h += b.bonuses.map((x) => line(x.emoji, x.label, brl(x.amount, true), 'pos')).join('');
   h += b.penalties.filter((x) => x.n).map((x) => line(x.h.emoji, x.h.type === 'tiers' ? `${x.h.name} (${x.h.tiers[x.n - 1].label})` : x.h.type === 'toggle' ? x.h.name : `${x.h.name} ×${x.n}`, brl(-x.amount), 'neg')).join('');
-  if (runs.length) h += runs.map((r) => line('📍', `${r.name} · ${num(r.km)} km`, `${r.min} min`)).join('');
   if (b.note) h += `<p class="note-view">📝 ${esc(b.note)}</p>`;
   if (canEdit(S, date)) h += `<button class="btn primary block" data-act="edit-day" data-date="${date}">Editar este dia</button>`;
   else h += `<p class="hint center">Só dá para editar até 2 dias para trás.</p>`;
