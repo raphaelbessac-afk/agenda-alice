@@ -6,12 +6,11 @@ import { todayISO, ymOf, brl, cap, monthName, esc } from './utils.js';
 import { monthSummary, timeline } from './engine.js';
 import { computeMedals, MEDALS } from './medals.js';
 import { confetti, toast, burst } from './fx.js';
-import * as Strava from './strava.js';
 import { renderToday, todayActions, todayInputs } from './views/today.js';
 import { renderHistory, historyActions } from './views/history.js';
 import { renderMedals } from './views/medals.js';
 import { renderBody, bodyActions } from './views/body.js';
-import { fetchFeed, fetchEncrypted } from './body.js';
+import { fetchFeed } from './body.js';
 import { renderSettings, settingsActions, settingsInputs } from './views/settings.js';
 import { renderOnboarding, closingActions } from './views/closing.js';
 
@@ -183,61 +182,6 @@ app.pickExam = function (date, done) {
   };
 };
 
-// ---------- Strava ----------
-app.stravaExchange = async function (code) {
-  try {
-    toast('Conectando ao Strava…');
-    await Strava.exchangeCode(app.S, code);
-    save(app.S);
-    await app.stravaSync(true);
-    toast('🟠 Strava conectado!', { kind: 'good' });
-  } catch (e) {
-    toast(`Não deu para conectar: ${esc(e.message)}`, { kind: 'bad', ms: 6000 });
-  }
-  app.render();
-};
-
-app.stravaSync = async function (verbose = false) {
-  const st = app.S.strava;
-  if (!st || !st.token || !navigator.onLine) return;
-  try {
-    const n = await Strava.sync(app.S);
-    app.commit(() => {});
-    if (verbose) toast(`🔄 ${n} atividades sincronizadas.`);
-  } catch (e) {
-    if (verbose) toast(`Strava: ${esc(e.message)}`, { kind: 'bad', ms: 5000 });
-  }
-};
-
-function handleStravaCallback() {
-  const q = new URLSearchParams(location.search);
-  const code = q.get('code');
-  const err = q.get('error');
-  if (!code && !err) return;
-  history.replaceState(null, '', location.pathname + '#ajustes');
-  app.ui.tab = 'ajustes';
-  if (err) return setTimeout(() => toast('Autorização do Strava cancelada.', { kind: 'bad' }), 300);
-  const scope = q.get('scope') || '';
-  if (!scope.includes('activity:read')) {
-    setTimeout(() => toast('Marque a permissão de ver suas atividades no Strava e tente de novo.', { kind: 'bad', ms: 6000 }), 300);
-    return;
-  }
-  const st = app.S.strava || {};
-  if (st.clientId && st.clientSecret && app.S.setup) {
-    app.stravaExchange(code);
-  } else {
-    // Aberto fora do app instalado (ex.: Safari): mostra o código para colar no app.
-    setTimeout(
-      () =>
-        app.openSheet(
-          () => `<div class="closing"><div class="podium">🟠</div><h2>Quase lá!</h2><p class="lead">O Strava abriu no Safari, fora do app. Copie o código abaixo, abra o <b>Endurance</b> pela tela de início e cole em <b>Ajustes › Strava › Usar código</b>.</p>
-          <div class="code-box">${esc(code)}</div><button class="btn primary block" data-act="copy-code" data-code="${esc(code)}">Copiar código</button></div>`
-        ),
-      300
-    );
-  }
-}
-
 // ---------- eventos ----------
 const actions = {
   ...todayActions,
@@ -255,14 +199,6 @@ const actions = {
   },
   'exam-pick'(app, el) {
     app._examCb && app._examCb(Number(el.dataset.i));
-  },
-  async 'copy-code'(app, el) {
-    try {
-      await navigator.clipboard.writeText(el.dataset.code);
-      toast('Código copiado!');
-    } catch (e) {
-      toast('Selecione e copie o código manualmente.');
-    }
   },
 };
 const inputs = { ...todayInputs, ...settingsInputs };
@@ -333,36 +269,8 @@ async function pullScale() {
   }
 }
 
-async function pullGarmin() {
-  try {
-    const got = await fetchEncrypted(app.S, 'data/garmin.json', app.S.garmin?.seen);
-    if (!got.length) return;
-    let n = 0;
-    app.commit((S) => {
-      const g = (S.garmin = S.garmin || {});
-      g.acts = g.acts || {};
-      g.seen = g.seen || {};
-      for (const { id, w, mark } of got) {
-        for (const d of Object.keys(g.acts)) if (d.startsWith(w.month)) delete g.acts[d];
-        Object.assign(g.acts, w.acts || {});
-        n += Object.values(w.acts || {}).flat().length;
-        g.lastSync = Math.max(g.lastSync || 0, w.syncedAt || 0);
-        g.seen[id] = mark;
-      }
-    });
-    const b = timeline(app.S).days[todayISO()];
-    const auto = b ? [...b.recurring.filter((x) => x.byGarmin), ...b.makeups.filter((x) => x.byGarmin), ...b.extras.filter((x) => x.byGarmin)].map((x) => x.h.name.toLowerCase()) : [];
-    toast(`⌚ Garmin atualizado: ${n} atividades.${auto.length ? ` Marquei hoje: ${esc(auto.join(' e '))}.` : ''}`, { kind: 'good', ms: 4500 });
-  } catch (e) {
-    /* offline ou arquivo indisponível */
-  }
-}
-
 function maybeSync() {
   pullScale();
-  pullGarmin();
-  const st = app.S.strava;
-  if (st && st.token && (!st.lastSync || Date.now() - st.lastSync > 30 * 60000)) app.stravaSync(false);
 }
 
 // ---------- nuvem ----------
@@ -413,7 +321,6 @@ app.startCloud = function () {
 // ---------- início ----------
 const hashTab = location.hash.replace('#', '');
 if (TABS.includes(hashTab)) app.ui.tab = hashTab;
-handleStravaCallback();
 app.render();
 app.startCloud();
 if (app.S.setup) {
