@@ -23,7 +23,23 @@ export const MEDALS = [
   { id: 'weigh4', emoji: '⚖️', name: '4 semanas pesando', desc: 'Pesar em 4 semanas seguidas.', color: '#3DD6F5' },
   { id: 'walk8', emoji: '👫', name: 'Casal em movimento', desc: '8 caminhadas com a esposa no mesmo mês.', color: '#FF9F43' },
 
+  { id: 'combo4', emoji: '🎯', name: 'Combo', desc: '4 extras diferentes no mesmo dia.', color: '#FF9F43' },
+  { id: 'pentathlon', emoji: '🏅', name: 'Pentatlo', desc: 'Dia completo, sem deslize, com 3 ou mais extras.', color: '#FFD23F' },
+  { id: 'comeback', emoji: '🔄', name: 'Volta por cima', desc: '3 dias completos seguidos logo depois de um dia com deslize.', color: '#3DD6F5' },
+  { id: 'weekend', emoji: '⚔️', name: 'Fim de semana guerreiro', desc: 'Sábado com corrida e o fim de semana inteiro sem deslize.', color: '#FF6B2C' },
+  { id: 'stretch10', emoji: '🤸', name: 'Elástico', desc: '10 alongamentos no mesmo mês.', color: '#B8F23A' },
+  { id: 'bookworm', emoji: '📖', name: 'Devorador de livros', desc: '20 leituras de 10 páginas no mesmo mês.', color: '#FF9F43' },
+  { id: 'deepzen', emoji: '🕉️', name: 'Meditação profunda', desc: '10 meditações de 20 min no mesmo mês.', color: '#8B6CFF' },
+  { id: 'nojoker', emoji: '💪', name: 'Sem coringa', desc: 'Um mês inteiro sem usar coringa.', color: '#FF3D8B' },
+  { id: 'closer', emoji: '🧾', name: 'Contas em dia', desc: 'Fechar 3 meses no app.', color: '#3DD6F5' },
+
   // Constância: premiam manter o que já deu medalha
+  { sec: 'const', id: 'floss7', emoji: '🦷', name: 'Sorriso de atleta', desc: 'Fio dental 7 dias seguidos.', color: '#3DD6F5', streak: 'floss', n: 7 },
+  { sec: 'const', id: 'floss30', emoji: '😁', name: 'Dentista orgulhoso', desc: 'Fio dental 30 dias seguidos.', color: '#B8F23A', streak: 'floss', n: 30 },
+  { sec: 'const', id: 'stretch7', emoji: '🧘‍♂️', name: 'Flexível', desc: 'Alongar 7 dias seguidos.', color: '#B8F23A', streak: 'stretch', n: 7 },
+  { sec: 'const', id: 'nopizza30', emoji: '🍕', name: 'Pizza? Não, obrigado', desc: '30 dias seguidos sem pizza.', color: '#FF6B2C', streak: 'nopizza', n: 30 },
+  { sec: 'const', id: 'nofried30', emoji: '🥦', name: 'Adeus, fritura', desc: '30 dias seguidos sem fritura.', color: '#B8F23A', streak: 'nofried', n: 30 },
+  { sec: 'const', id: 'noalc30', emoji: '🥤', name: 'Mês abstêmio', desc: '30 dias seguidos sem cerveja nem vinho.', color: '#3DD6F5', streak: 'noalc', n: 30 },
   { sec: 'const', id: 'full7', emoji: '🌟', name: 'Semana impecável', desc: '7 dias completos seguidos: tudo feito, nenhum deslize.', color: '#3DD6F5', streak: 'full', n: 7 },
   { sec: 'const', id: 'full14', emoji: '💎', name: 'Quinzena impecável', desc: '14 dias completos seguidos.', color: '#8B6CFF', streak: 'full', n: 14 },
   { sec: 'const', id: 'week2', emoji: '🏃', name: 'Ritmo de prova', desc: '2 semanas perfeitas de treino seguidas.', color: '#FF6B2C', streak: 'pw', n: 2 },
@@ -50,7 +66,9 @@ export function computeMedals(S) {
   const add = (id) => (res[id] = (res[id] || 0) + 1);
   const T = timeline(S);
   let first = false;
-  const st = { cookie: 0, sleep: 0, clean: 0, salad: 0, full: 0, zen: 0, read: 0, pw: 0, walkw: 0, weigh: 0, goal: 0 };
+  const st = { cookie: 0, sleep: 0, clean: 0, salad: 0, full: 0, zen: 0, read: 0, pw: 0, walkw: 0, weigh: 0, goal: 0, floss: 0, stretch: 0, nopizza: 0, nofried: 0, noalc: 0 };
+  let red = false;
+  let comeback = 0;
   const best = {};
   const hit = (k) => {
     best[k] = Math.max(best[k] || 0, st[k]);
@@ -67,7 +85,39 @@ export function computeMedals(S) {
       hit('full');
     }
     const ex = (id) => b.extras.find((x) => x.h.id === id);
-    for (const [k, id] of [['zen', 'meditation'], ['read', 'reading']]) {
+    // Dia: combos e volta por cima
+    const extrasDone = b.extras.filter((x) => x.n).length;
+    if (extrasDone >= 4) add('combo4');
+    const perfect = b.status === 'perfect' && b.recurring.length;
+    if (perfect && extrasDone >= 3) add('pentathlon');
+    if (b.lost > 0) {
+      red = true;
+      comeback = 0;
+    } else if (perfect && red) {
+      comeback++;
+      if (comeback === 3) {
+        add('comeback');
+        red = false;
+        comeback = 0;
+      }
+    } else if (!pendingToday && red) comeback = 0;
+    if (weekday(d) === 0) {
+      const sat = T.days[addDays(d, -1)];
+      const satRun = sat && sat.recurring.find((x) => x.h.id === 'run');
+      if (sat && sat.lost === 0 && b.lost === 0 && satRun && satRun.done) add('weekend');
+    }
+    // Sequências sem deslize específico (o dia de hoje conta enquanto não houver deslize)
+    const penN = (id) => (b.penalties.find((x) => x.h.id === id) || { n: 0 }).n;
+    for (const [k, ids] of [['nopizza', ['pizza']], ['nofried', ['fried']], ['noalc', ['beer', 'wine']]]) {
+      st[k] = ids.some((id) => penN(id)) ? 0 : st[k] + 1;
+      hit(k);
+    }
+    const fl = b.recurring.find((x) => x.h.id === 'floss');
+    if (fl && !fl.pending) {
+      st.floss = fl.done ? st.floss + 1 : 0;
+      hit('floss');
+    }
+    for (const [k, id] of [['zen', 'meditation'], ['read', 'reading'], ['stretch', 'stretch']]) {
       const x = ex(id);
       if (x && x.n) {
         st[k]++;
@@ -121,6 +171,10 @@ export function computeMedals(S) {
       hit('goal');
     } else if (ms.complete) st.goal = 0;
     if (ms.stats.walk && ms.stats.walk.n >= 8) add('walk8');
+    if (ms.stats.stretch && ms.stats.stretch.n >= 10) add('stretch10');
+    if (ms.stats.reading && ms.stats.reading.n >= 20) add('bookworm');
+    if (ms.days.filter((b) => (b.extras.find((x) => x.h.id === 'meditation') || {}).n === 3).length >= 10) add('deepzen');
+    if (ms.complete && ms.fullTracked && ms.jokers === 0) add('nojoker');
     if (ms.balance >= ms.pool + 50 - 0.005) add('ultra');
     const reading = ms.stats.reading ? ms.stats.reading.n : 0;
     bestReading = Math.max(bestReading, reading);
@@ -178,6 +232,18 @@ export function computeMedals(S) {
   prog.week = 'Feche uma semana sem falhar';
   prog.perfectMonth = 'Termine um mês sem desmarcar nada';
   prog.nobeer = 'Termine um mês sem cerveja';
+  const curDeep = cur.days.filter((b) => (b.extras.find((x) => x.h.id === 'meditation') || {}).n === 3).length;
+  const closed = Object.keys(S.closings || {}).length;
+  if (closed >= 3) res.closer = Math.floor(closed / 3);
+  prog.combo4 = 'Faça 4 extras num dia';
+  prog.pentathlon = 'Rotina completa + 3 extras, sem deslize';
+  prog.comeback = 'Depois de um deslize, 3 dias completos';
+  prog.weekend = 'Corra no sábado e não deslize no fim de semana';
+  prog.stretch10 = `Este mês: ${cur.stats.stretch ? cur.stats.stretch.n : 0}/10`;
+  prog.bookworm = `Este mês: ${cur.stats.reading ? cur.stats.reading.n : 0}/20`;
+  prog.deepzen = `Este mês: ${curDeep}/10`;
+  prog.nojoker = `Este mês: ${cur.jokers ? `${cur.jokers} coringa(s) usado(s)` : 'nenhum coringa até agora'}`;
+  prog.closer = `${closed % 3}/3 meses fechados`;
   prog.walk8 = `Este mês: ${cur.stats.walk ? cur.stats.walk.n : 0}/8`;
   for (const m of MEDALS) if (m.streak) prog[m.id] = `${st[m.streak] >= m.n ? `🔥 ${st[m.streak]} seguidos agora` : `Atual: ${st[m.streak]}/${m.n}`}${best[m.streak] ? ` · recorde ${best[m.streak]}` : ''}`;
   return { res, prog, best: { bestReading } };

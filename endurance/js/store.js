@@ -20,7 +20,7 @@ export function fresh() {
     hideInstall: false,
     weighings: {},
     scale: {},
-    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true, garminAuto: true, noSync: true },
+    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true, garminAuto: true, noSync: true, floss: true },
   };
 }
 
@@ -219,6 +219,34 @@ function migrate(s) {
     delete s.garmin;
     delete s.strava; // inclui chaves do Strava guardadas no aparelho/nuvem
     s.mig.noSync = true;
+    s._migrated = true;
+  }
+  // v2.5: novo hábito diário "Fio dental", com R$ 2 por corrida passados para ele
+  // (peso da corrida 6 → 3,9; fio dental 1,3). Vale para o mês atual inteiro sem mexer
+  // nos meses anteriores, e libera por 2 dias a edição dos dias deste mês.
+  if (!s.mig.floss) {
+    if (s.setup && s.rules && Object.keys(s.rules).length) {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const ym = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+      const keys = Object.keys(s.rules).sort();
+      let base = s.rules[keys[0]];
+      for (const k of keys) if (k <= ym) base = s.rules[k];
+      if (!s.rules[ym]) s.rules[ym] = JSON.parse(JSON.stringify(base));
+      for (const k of Object.keys(s.rules)) {
+        if (k < ym) continue;
+        const r = s.rules[k];
+        const run = (r.recurring || []).find((h) => h.id === 'run');
+        if (run && run.weight === 6) run.weight = 3.9;
+        if (!r.recurring.some((h) => h.id === 'floss')) {
+          const i = r.recurring.findIndex((h) => h.id === 'salad');
+          r.recurring.splice(i >= 0 ? i + 1 : r.recurring.length, 0, { id: 'floss', name: 'Fio dental', emoji: '🦷', days: [0, 1, 2, 3, 4, 5, 6], weight: 1.3, manual: true });
+        }
+      }
+      const until = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 2);
+      s.editGrace = { from: `${ym}-01`, until: `${until.getFullYear()}-${pad(until.getMonth() + 1)}-${pad(until.getDate())}` };
+    }
+    s.mig.floss = true;
     s._migrated = true;
   }
   return s;

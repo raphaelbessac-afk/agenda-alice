@@ -278,6 +278,7 @@ export function canEdit(S, date) {
   if (!S.setup || date > t || date < S.setup.startDate) return false;
   if (isClosed(S, ymOf(date))) return false;
   if (diffDays(date, t) <= 2) return true;
+  if (S.editGrace && t <= S.editGrace.until && date >= S.editGrace.from) return true; // liberação temporária
   return diffDays(S.setup.setupDate, t) <= 2; // período de ajuste logo após instalar
 }
 
