@@ -99,6 +99,18 @@ function extraCard(x) {
 
 function penaltyTile(x) {
   const h = x.h;
+  if (h.type === 'tiers' && h.quota) {
+    const left = Math.max(0, h.quota - (x.usedBefore || 0));
+    const t1 = x.n === 1 ? (x.inQuota ? 'na cota' : brl(-h.tiers[0].value)) : left > 0 ? 'na cota' : brl(-h.tiers[0].value);
+    return `
+    <div class="pen wide ${x.amount ? 'hit' : ''}">
+      <span class="pe">${h.emoji}</span><span class="pn">${esc(h.name)}<small class="quota">Cota da semana: ${left} de ${h.quota} ${h.quota === 1 ? 'dia livre' : 'dias livres'} (1–2 doses)</small></span>
+      <div class="seg">
+        <button class="${x.n === 0 ? 'on' : ''}" data-act="tier" data-id="${h.id}" data-v="0">Nada</button>
+        ${h.tiers.map((t, i) => `<button class="${x.n === i + 1 ? (x.amount ? 'on bad' : 'on ok') : ''}" data-act="tier" data-id="${h.id}" data-v="${i + 1}">${esc(t.label)}<small>${i === 0 ? t1 : brl(-t.value)}</small></button>`).join('')}
+      </div>
+    </div>`;
+  }
   if (h.type === 'tiers') {
     return `
     <div class="pen wide ${x.n ? 'hit' : ''}">
@@ -343,7 +355,11 @@ export const todayActions = {
       e.c = e.c || {};
       e.c[id] = v;
     });
-    if (pen && v > before.n) floatText(p.x, p.y - 20, brl(-before.h.tiers[v - 1].value), 'bad');
+    if (pen && v > before.n) {
+      const after = timeline(app.S).days[date].penalties.find((y) => y.h.id === id);
+      if (after.amount > 0) floatText(p.x, p.y - 20, brl(-after.amount), 'bad');
+      else floatText(p.x, p.y - 20, 'na cota ✓', 'meh');
+    }
     if (ext && v > 0) {
       const diff = before.h.tiers[v - 1].value - before.amount;
       if (diff > 0) {

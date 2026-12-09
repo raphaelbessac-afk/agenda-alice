@@ -15,7 +15,9 @@ export const MEDALS = [
   { id: 'goal', emoji: '🥇', name: 'Linha de chegada', desc: 'Bater o pote do mês (R$ 300).', color: '#FFD23F' },
   { id: 'ultra', emoji: '🚀', name: 'Ultramaratona', desc: 'Passar R$ 50 além do pote no mês.', color: '#FF3D8B' },
   { id: 'perfectMonth', emoji: '👑', name: 'Mês perfeito', desc: 'Todos os hábitos recorrentes de um mês inteiro.', color: '#FFD23F' },
-  { id: 'nobeer', emoji: '🚱', name: 'Mês sem cerveja', desc: 'Um mês inteiro sem cerveja.', color: '#3DD6F5' },
+  { id: 'nobeer', emoji: '🚱', name: 'Mês seco', desc: 'Um mês inteiro sem bebida alcoólica.', color: '#3DD6F5' },
+  { id: 'measure', emoji: '🥂', name: 'Na medida', desc: 'Um mês inteiro sem nenhum dia de 3 doses ou mais.', color: '#FF9F43' },
+  { id: 'dryweek', emoji: '💧', name: 'Semana seca', desc: 'Uma semana inteira sem bebida alcoólica.', color: '#3DD6F5' },
   { id: 'checkup', emoji: '🩺', name: 'Check-up em dia', desc: 'Todos os exames da lista em dia.', color: '#B8F23A' },
   { id: 'fat1', emoji: '🔥', name: '−1 kg de gordura', desc: 'Cada kg de massa gorda a menos desde a 1ª pesagem.', color: '#FF6B2C' },
   { id: 'muscle1', emoji: '💪', name: '+1 kg de músculo', desc: 'Cada kg de massa muscular a mais desde a 1ª pesagem.', color: '#B8F23A' },
@@ -108,7 +110,7 @@ export function computeMedals(S) {
     }
     // Sequências sem deslize específico (o dia de hoje conta enquanto não houver deslize)
     const penN = (id) => (b.penalties.find((x) => x.h.id === id) || { n: 0 }).n;
-    for (const [k, ids] of [['nopizza', ['pizza']], ['nofried', ['fried']], ['noalc', ['beer', 'wine']]]) {
+    for (const [k, ids] of [['nopizza', ['pizza']], ['nofried', ['fried']], ['noalc', ['beer', 'wine', 'drink']]]) {
       st[k] = ids.some((id) => penN(id)) ? 0 : st[k] + 1;
       hit(k);
     }
@@ -153,6 +155,7 @@ export function computeMedals(S) {
       hit('salad');
     }
     if (b.bonuses.some((x) => x.id === 'week')) add('week');
+    if (b.bonuses.some((x) => x.id === 'dry')) add('dryweek');
   }
   if (first) res.first = 1;
 
@@ -182,7 +185,9 @@ export function computeMedals(S) {
     if (ms.stats.meditation && ms.stats.meditation.days >= 15) add('zen');
     if (ms.complete && ms.fullTracked) {
       if (ms.recPossible > 0 && ms.recDone >= ms.recPossible - 0.005) add('perfectMonth');
-      if (ms.stats.beer && ms.stats.beer.n === 0) add('nobeer');
+      const alc = ms.stats.drink || ms.stats.beer;
+      if (alc && alc.n === 0 && !(ms.stats.wine && ms.stats.wine.n)) add('nobeer');
+      if (ms.stats.drink && !ms.days.some((b) => (b.penalties.find((x) => x.h.id === 'drink') || {}).n >= 2)) add('measure');
     }
   }
   // Balança
@@ -231,7 +236,9 @@ export function computeMedals(S) {
   prog.checkup = `${okExams}/${exams.length} exames em dia`;
   prog.week = 'Feche uma semana sem falhar';
   prog.perfectMonth = 'Termine um mês sem desmarcar nada';
-  prog.nobeer = 'Termine um mês sem cerveja';
+  prog.nobeer = 'Termine um mês sem beber';
+  prog.measure = 'Termine um mês sem dia de 3+ doses';
+  prog.dryweek = 'Passe uma semana (seg a dom) sem beber';
   const curDeep = cur.days.filter((b) => (b.extras.find((x) => x.h.id === 'meditation') || {}).n === 3).length;
   const closed = Object.keys(S.closings || {}).length;
   if (closed >= 3) res.closer = Math.floor(closed / 3);

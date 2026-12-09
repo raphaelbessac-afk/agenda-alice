@@ -568,3 +568,6 @@ pre.code { background: rgba(0, 0, 0, 0.35); border-radius: 12px; padding: 10px; 
 
 .tag.garmin { background: #007cc3; color: #fff; }
 .sv-logo.garmin { background: linear-gradient(135deg, #007cc3, #00b2e3); }
+.seg button.on.ok { background: rgba(184, 242, 58, 0.25); }
+.seg button.on.ok small { color: var(--lime); }
+.pn small.quota { display: block; color: var(--muted); font-weight: 700; }
