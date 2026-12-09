@@ -162,6 +162,34 @@ export function timeline(S) {
     for (const it of mp.items) if (it.ok && days[it.day]) days[it.day].bonuses.push({ id: it.id, emoji: it.emoji, label: it.label, amount: it.amount });
   }
 
+  // Bebida com cota semanal: 1–2 doses são livres até `quota` dias na semana (seg a dom);
+  // a partir daí custam o valor do 1º nível. 3+ doses custam sempre. Semana seca dá bônus.
+  for (const ds of Object.values(weeks)) {
+    let used = 0;
+    let any = false;
+    let dry = true;
+    for (const d of ds) {
+      const b = days[d];
+      const x = b.penalties.find((p) => p.h.quota);
+      if (!x) continue;
+      any = true;
+      x.usedBefore = used;
+      if (!x.n) continue;
+      dry = false;
+      used++;
+      if (x.n === 1) {
+        const amt = used <= x.h.quota ? 0 : x.h.tiers[0].value;
+        b.lost += amt - x.amount;
+        x.amount = amt;
+        x.inQuota = amt === 0;
+      }
+    }
+    const sun = ds[ds.length - 1];
+    const x = days[sun].penalties.find((p) => p.h.quota);
+    if (any && dry && x && x.h.dryBonus > 0 && weekday(sun) === 0 && addDays(sun, -6) >= start)
+      days[sun].bonuses.push({ id: 'dry', emoji: '💧', label: 'Semana sem bebida', amount: x.h.dryBonus });
+  }
+
   // Semana perfeita: conta o treino reposto na mesma semana (ex.: corrida de sábado feita no domingo).
   for (const d of order) {
     const b = days[d];

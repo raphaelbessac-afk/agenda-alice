@@ -24,7 +24,11 @@ function valuesTable(S) {
     .join('');
   const pen = r.penalties
     .map((h) =>
-      h.type === 'tiers'
+      h.type === 'tiers' && h.quota
+        ? `<tr><td>${h.emoji} ${esc(h.name)} · ${esc(h.tiers[0].label)}, até ${h.quota} dias/semana</td><td></td><td>${brl(0)}</td></tr>` +
+          h.tiers.map((t, i) => `<tr><td>${h.emoji} ${esc(h.name)} · ${esc(t.label)}${i === 0 ? ', além da cota' : ''}</td><td></td><td class="neg">${brl(-t.value)}</td></tr>`).join('') +
+          (h.dryBonus ? `<tr><td>💧 Semana sem bebida</td><td>bônus</td><td class="pos">+${brl(h.dryBonus)}</td></tr>` : '')
+        : h.type === 'tiers'
         ? h.tiers.map((t) => `<tr><td>${h.emoji} ${esc(h.name)} · ${esc(t.label)}</td><td></td><td class="neg">${brl(-t.value)}</td></tr>`).join('')
         : `<tr><td>${h.emoji} ${esc(h.name)}</td><td></td><td class="neg">${brl(-h.value)}</td></tr>`
     )
@@ -79,7 +83,8 @@ function ruleEditor(app) {
     h += `<div class="ed"><div class="ed-top"><span>${r.emoji}</span>${r.custom ? `<input class="name" data-in="draft" data-path="penalties.${i}.name" value="${esc(r.name)}">` : `<b>${esc(r.name)}</b>`}${r.custom ? `<button class="x" data-act="ed-del" data-list="penalties" data-i="${i}">🗑</button>` : ''}</div>
     <div class="ed-row">${
       r.type === 'tiers'
-        ? r.tiers.map((t, j) => `<label>${esc(t.label)} R$ ${inp(`penalties.${i}.tiers.${j}.value`, t.value, 'min="0"')}</label>`).join('')
+        ? r.tiers.map((t, j) => `<label>${esc(t.label)}${r.quota && j === 0 ? ' fora da cota' : ''} R$ ${inp(`penalties.${i}.tiers.${j}.value`, t.value, 'min="0"')}</label>`).join('') +
+          (r.quota ? `<label>Dias livres/semana ${inp(`penalties.${i}.quota`, r.quota, 'min="0"')}</label><label>Semana seca R$ ${inp(`penalties.${i}.dryBonus`, r.dryBonus || 0, 'min="0"')}</label>` : '')
         : `<label>Perde R$ ${inp(`penalties.${i}.value`, r.value, 'min="0"')}</label>`
     }</div></div>`;
   });
@@ -166,7 +171,7 @@ export function renderSettings(app) {
     <li>Saldo que sobra não acumula. <b>Saldo negativo</b> é descontado do mês seguinte.</li>
     <li>Contando desde ${fmtDateLong(S.setup.startDate)}.</li></ul></section>`;
   html += `<section class="card danger-zone"><button class="btn ghost block danger" data-act="reset">Apagar tudo e recomeçar</button></section>`;
-  html += `<p class="ver">Endurance · v2.5</p>`;
+  html += `<p class="ver">Endurance · v2.6</p>`;
   return html;
 }
 

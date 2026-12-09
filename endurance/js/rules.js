@@ -19,10 +19,9 @@ export const DEFAULT_RULES = {
   ],
   penalties: [
     { id: 'cookie', name: 'Biscoito recheado', emoji: '🍪', value: 25, max: 5 },
-    { id: 'beer', name: 'Cerveja', emoji: '🍺', value: 25, max: 5 },
+    { id: 'drink', name: 'Bebida alcoólica', emoji: '🍷', type: 'tiers', quota: 2, dryBonus: 5, tiers: [{ label: '1–2 doses', value: 8 }, { label: '3–4 doses', value: 15 }, { label: '5 ou mais', value: 25 }] },
     { id: 'pizza', name: 'Pizza', emoji: '🍕', value: 15, max: 5 },
     { id: 'fried', name: 'Fritura', emoji: '🍟', value: 6, max: 5 },
-    { id: 'wine', name: 'Vinho', emoji: '🍷', type: 'tiers', tiers: [{ label: '1 taça', value: 10 }, { label: '2+ taças', value: 25 }] },
     { id: 'sleep', name: 'Dormi depois da meia-noite', emoji: '🌙', type: 'toggle', value: 10 },
   ],
   bonuses: {

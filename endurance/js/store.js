@@ -20,7 +20,7 @@ export function fresh() {
     hideInstall: false,
     weighings: {},
     scale: {},
-    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true, garminAuto: true, noSync: true, floss: true },
+    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true, garminAuto: true, noSync: true, floss: true, drink: true },
   };
 }
 
@@ -247,6 +247,35 @@ function migrate(s) {
       s.editGrace = { from: `${ym}-01`, until: `${until.getFullYear()}-${pad(until.getMonth() + 1)}-${pad(until.getDate())}` };
     }
     s.mig.floss = true;
+    s._migrated = true;
+  }
+  // v2.6: cerveja e vinho viram "Bebida alcoólica" com cota semanal, a partir do mês atual.
+  // Meses anteriores mantêm as regras antigas; os dias deste mês são convertidos em doses.
+  if (!s.mig.drink) {
+    if (s.setup && s.rules && Object.keys(s.rules).length) {
+      const d = new Date();
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const keys = Object.keys(s.rules).sort();
+      let base = s.rules[keys[0]];
+      for (const k of keys) if (k <= ym) base = s.rules[k];
+      if (!s.rules[ym]) s.rules[ym] = JSON.parse(JSON.stringify(base));
+      for (const k of Object.keys(s.rules)) {
+        if (k < ym) continue;
+        const p = s.rules[k].penalties || [];
+        if (p.some((h) => h.id === 'drink')) continue;
+        const i = p.findIndex((h) => h.id === 'beer' || h.id === 'wine');
+        s.rules[k].penalties = p.filter((h) => h.id !== 'beer' && h.id !== 'wine');
+        s.rules[k].penalties.splice(i >= 0 ? i : s.rules[k].penalties.length, 0, { id: 'drink', name: 'Bebida alcoólica', emoji: '🍷', type: 'tiers', quota: 2, dryBonus: 5, tiers: [{ label: '1–2 doses', value: 8 }, { label: '3–4 doses', value: 15 }, { label: '5 ou mais', value: 25 }] });
+      }
+      for (const [day, e] of Object.entries(s.days || {})) {
+        if (day.slice(0, 7) < ym || !e.c) continue;
+        const doses = (e.c.beer || 0) + (e.c.wine || 0);
+        delete e.c.beer;
+        delete e.c.wine;
+        if (doses) e.c.drink = doses <= 2 ? 1 : doses <= 4 ? 2 : 3;
+      }
+    }
+    s.mig.drink = true;
     s._migrated = true;
   }
   return s;
