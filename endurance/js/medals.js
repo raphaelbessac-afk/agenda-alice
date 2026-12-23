@@ -38,6 +38,8 @@ export const MEDALS = [
   // Constância: premiam manter o que já deu medalha
   { sec: 'const', id: 'floss7', emoji: '🦷', name: 'Sorriso de atleta', desc: 'Fio dental 7 dias seguidos.', color: '#3DD6F5', streak: 'floss', n: 7 },
   { sec: 'const', id: 'floss30', emoji: '😁', name: 'Dentista orgulhoso', desc: 'Fio dental 30 dias seguidos.', color: '#B8F23A', streak: 'floss', n: 30 },
+  { sec: 'const', id: 'coffee7', emoji: '☕', name: 'Mente tranquila', desc: 'Até 2 cafés por dia, 7 dias seguidos.', color: '#FF9F43', streak: 'coffee', n: 7 },
+  { sec: 'const', id: 'coffee30', emoji: '🫖', name: 'Cafeína sob controle', desc: 'Até 2 cafés por dia, 30 dias seguidos.', color: '#8B6CFF', streak: 'coffee', n: 30 },
   { sec: 'const', id: 'stretch7', emoji: '🧘‍♂️', name: 'Flexível', desc: 'Alongar 7 dias seguidos.', color: '#B8F23A', streak: 'stretch', n: 7 },
   { sec: 'const', id: 'nopizza30', emoji: '🍕', name: 'Pizza? Não, obrigado', desc: '30 dias seguidos sem pizza.', color: '#FF6B2C', streak: 'nopizza', n: 30 },
   { sec: 'const', id: 'nofried30', emoji: '🥦', name: 'Adeus, fritura', desc: '30 dias seguidos sem fritura.', color: '#B8F23A', streak: 'nofried', n: 30 },
@@ -68,7 +70,7 @@ export function computeMedals(S) {
   const add = (id) => (res[id] = (res[id] || 0) + 1);
   const T = timeline(S);
   let first = false;
-  const st = { cookie: 0, sleep: 0, clean: 0, salad: 0, full: 0, zen: 0, read: 0, pw: 0, walkw: 0, weigh: 0, goal: 0, floss: 0, stretch: 0, nopizza: 0, nofried: 0, noalc: 0 };
+  const st = { cookie: 0, sleep: 0, clean: 0, salad: 0, full: 0, zen: 0, read: 0, pw: 0, walkw: 0, weigh: 0, goal: 0, floss: 0, stretch: 0, nopizza: 0, nofried: 0, noalc: 0, coffee: 0 };
   let red = false;
   let comeback = 0;
   const best = {};
@@ -119,7 +121,7 @@ export function computeMedals(S) {
       st.floss = fl.done ? st.floss + 1 : 0;
       hit('floss');
     }
-    for (const [k, id] of [['zen', 'meditation'], ['read', 'reading'], ['stretch', 'stretch']]) {
+    for (const [k, id] of [['zen', 'meditation'], ['read', 'reading'], ['stretch', 'stretch'], ['coffee', 'coffee']]) {
       const x = ex(id);
       if (x && x.n) {
         st[k]++;
