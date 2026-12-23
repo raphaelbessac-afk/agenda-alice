@@ -14,7 +14,8 @@ export const DEFAULT_RULES = {
     { id: 'medical', name: 'Consulta ou exame', emoji: '🩺', value: 40, max: 3 },
     { id: 'reading', name: 'Ler 10 páginas', emoji: '📖', value: 8, max: 2 },
     { id: 'walk', name: 'Caminhada com a esposa', emoji: '👫', value: 3, max: 1 },
-    { id: 'stretch', name: 'Alongamento 5 min', emoji: '🤸', value: 2, max: 1 },
+    { id: 'stretch', name: 'Alongamento 5 min', emoji: '🤸', value: 2, max: 2 },
+    { id: 'coffee', name: 'Café', emoji: '☕', type: 'tiers', noneLabel: '3 ou mais', hint: 'quantos cafés hoje?', tiers: [{ label: 'Só 1', value: 2 }, { label: 'Só 2', value: 1 }] },
     { id: 'meditation', name: 'Meditação', emoji: '🧘', type: 'tiers', tiers: [{ label: '10 min', value: 3 }, { label: '15 min', value: 5 }, { label: '20 min', value: 7 }] },
   ],
   penalties: [

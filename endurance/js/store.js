@@ -20,7 +20,7 @@ export function fresh() {
     hideInstall: false,
     weighings: {},
     scale: {},
-    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true, garminAuto: true, noSync: true, floss: true, drink: true },
+    mig: { runFri: true, saladManual: true, trainManual: true, meditation: true, readPages: true, body: true, walk: true, stretch: true, dinner: true, garminAuto: true, noSync: true, floss: true, drink: true, coffee: true },
   };
 }
 
@@ -276,6 +276,28 @@ function migrate(s) {
       }
     }
     s.mig.drink = true;
+    s._migrated = true;
+  }
+  // v2.7: alongamento até 2x por dia e novo extra "Café" (só 1: +R$ 2; só 2: +R$ 1), a partir do mês atual.
+  if (!s.mig.coffee) {
+    const d = new Date();
+    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    for (const [k, r] of Object.entries(s.rules || {})) {
+      const st = (r.extras || []).find((h) => h.id === 'stretch');
+      if (st && (st.max || 1) < 2) st.max = 2;
+      if (k >= ym && r.extras && !r.extras.some((h) => h.id === 'coffee')) {
+        const i = r.extras.findIndex((h) => h.id === 'stretch');
+        r.extras.splice(i >= 0 ? i + 1 : r.extras.length, 0, { id: 'coffee', name: 'Café', emoji: '☕', type: 'tiers', noneLabel: '3 ou mais', hint: 'quantos cafés hoje?', tiers: [{ label: 'Só 1', value: 2 }, { label: 'Só 2', value: 1 }] });
+      }
+    }
+    if (s.rules && Object.keys(s.rules).length && !s.rules[ym]) {
+      const keys = Object.keys(s.rules).sort();
+      let base = s.rules[keys[0]];
+      for (const k of keys) if (k <= ym) base = s.rules[k];
+      s.rules[ym] = JSON.parse(JSON.stringify(base));
+      if (!s.rules[ym].extras.some((h) => h.id === 'coffee')) s.rules[ym].extras.push({ id: 'coffee', name: 'Café', emoji: '☕', type: 'tiers', noneLabel: '3 ou mais', hint: 'quantos cafés hoje?', tiers: [{ label: 'Só 1', value: 2 }, { label: 'Só 2', value: 1 }] });
+    }
+    s.mig.coffee = true;
     s._migrated = true;
   }
   return s;

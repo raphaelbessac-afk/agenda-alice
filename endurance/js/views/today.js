@@ -78,9 +78,9 @@ function extraCard(x) {
   if (x.h.type === 'tiers') {
     return `
   <div class="habit extra tiers ${x.n ? 'has' : ''}">
-    <div class="row-top"><span class="hi">${x.h.emoji}</span><span class="hn"><b>${esc(x.h.name)}</b><small>${x.n ? `<em>${brl(x.amount, true)}</em>` : 'opcional · escolha o tempo'}</small></span></div>
+    <div class="row-top"><span class="hi">${x.h.emoji}</span><span class="hn"><b>${esc(x.h.name)}</b><small>${x.n ? `<em>${brl(x.amount, true)}</em>` : esc(x.h.hint || 'opcional · escolha o tempo')}</small></span></div>
     <div class="seg good">
-      <button class="${x.n === 0 ? 'on' : ''}" data-act="tier" data-id="${x.h.id}" data-v="0">Não</button>
+      <button class="${x.n === 0 ? 'on' : ''}" data-act="tier" data-id="${x.h.id}" data-v="0">${esc(x.h.noneLabel || 'Não')}</button>
       ${x.h.tiers.map((t, i) => `<button class="${x.n === i + 1 ? 'on good' : ''}" data-act="tier" data-id="${x.h.id}" data-v="${i + 1}">${esc(t.label)}<small>+${brl(t.value)}</small></button>`).join('')}
     </div>
   </div>`;
