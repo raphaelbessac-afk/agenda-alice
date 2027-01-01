@@ -1,5 +1,7 @@
 # Playbook: como criamos o Endurance
 
+> **O Endurance foi aposentado em janeiro de 2027.** Este guia foi mantido para reaproveitar o processo, a lógica e as técnicas em apps parecidos. O código continua disponível no histórico do Git do repositório agenda-alice.
+
 Guia para recriar apps parecidos para outras pessoas. Um app parecido é um app que **transforma hábitos de saúde em dinheiro de verdade**. Este documento registra o processo que seguimos, a lógica do jogo e as técnicas de código e de publicação. Também traz os erros que cometemos e como corrigimos.
 
 ---
